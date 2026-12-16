@@ -37,11 +37,9 @@ test("router and primary navigation expose both library pages", () => {
   assert.ok(nav.includes('to="/mistakes"'));
 });
 
-test("footer links to every page with a one-line colophon", () => {
-  // Destinations come from one array, so nav and footer cannot drift apart.
-  for (const path of ["/", "/reference", "/game", "/practice", "/favorites", "/mistakes"])
-    assert.ok(footer.includes('to: "' + path + '"'), path);
+test("footer is a single colophon line", () => {
   assert.ok(footer.includes("© {{ year }} Git Daily · Built with Vue &amp; Vite"));
+  assert.equal(footer.includes("RouterLink"), false);
 });
 
 test("mobile navigation exposes and closes an accessible menu", () => {
@@ -71,16 +69,8 @@ test("mobile navigation defines a compact responsive menu", () => {
   );
 });
 
-test("footer wraps to one honest row of real links", () => {
-  // No placeholder destinations — every entry must be routable.
-  assert.equal(footer.includes('href="#"'), false);
-  assert.ok(footer.includes("flex-wrap: wrap"));
-  assert.ok(footer.includes("border-top: 1px solid var(--border)"));
-});
-
-test("nav and footer name each destination identically", () => {
+test("nav names each destination", () => {
   for (const label of ["首頁", "指令手冊", "闖關學習", "測驗", "收藏剪報", "錯題簿"]) {
     assert.ok(nav.includes(label), "nav: " + label);
-    assert.ok(footer.includes(label), "footer: " + label);
   }
 });
