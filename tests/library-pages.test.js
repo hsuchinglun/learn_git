@@ -37,11 +37,11 @@ test("router and primary navigation expose both library pages", () => {
   assert.ok(nav.includes('to="/mistakes"'));
 });
 
-test("footer links to every page and credits 7lun", () => {
+test("footer links to every page with a one-line colophon", () => {
   // Destinations come from one array, so nav and footer cannot drift apart.
   for (const path of ["/", "/reference", "/game", "/practice", "/favorites", "/mistakes"])
     assert.ok(footer.includes('to: "' + path + '"'), path);
-  assert.ok(footer.includes("© 2026 Git Daily · Made by 7lun"));
+  assert.ok(footer.includes("© {{ year }} Git Daily · Built with Vue &amp; Vite"));
 });
 
 test("mobile navigation exposes and closes an accessible menu", () => {

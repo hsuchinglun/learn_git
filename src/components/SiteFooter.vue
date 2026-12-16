@@ -1,6 +1,8 @@
 <script setup>
 import { RouterLink } from "vue-router";
 
+const year = new Date().getFullYear();
+
 const sections = [
   { to: "/", label: "首頁" },
   { to: "/reference", label: "指令手冊" },
@@ -26,8 +28,7 @@ const sections = [
       </nav>
 
       <div class="footer__colophon">
-        <span>© 2026 Git Daily · Made by 7lun</span>
-        <span>Playfair Display · Noto Serif TC · IBM Plex Mono</span>
+        <span>© {{ year }} Git Daily · Built with Vue &amp; Vite</span>
       </div>
     </div>
   </footer>
