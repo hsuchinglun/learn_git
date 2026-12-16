@@ -1,0 +1,7 @@
+---
+import Base from "../layouts/Base.astro";
+import Game from "../views/Game.vue";
+---
+
+<!-- Built from what this browser has saved, so it renders on the client only. -->
+<Base page="game" app footer={false}><Game client:only="vue" /></Base>

@@ -8,7 +8,7 @@ async function verifyViewport(width) {
   const page = await browser.newPage({ viewport: { width, height: 900 } });
   page.on("console", (message) => { if (message.type() === "error") consoleErrors.push(message.text()); });
 
-  await page.goto("http://127.0.0.1:5173/#/game");
+  await page.goto("http://127.0.0.1:5173/game");
   await page.evaluate(() => localStorage.clear());
   await page.reload();
   await page.waitForSelector(".challenge-layout");

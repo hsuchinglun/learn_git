@@ -3,7 +3,7 @@ defineProps({ content: { type: Object, required: true } });
 </script>
 <template>
   <section class="desk" :class="`desk--${content.tone}`">
-    <header><b>編輯室</b></header>
+    <header><b>解說</b></header>
     <Transition name="desk-copy" mode="out-in">
       <div :key="`${content.title}-${content.whatHappened}`" class="desk__copy">
         <h3 v-if="content.tone !== 'intro'">{{ content.title }}</h3>

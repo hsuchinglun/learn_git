@@ -1,12 +1,9 @@
 <script setup>
 import { ref, computed, nextTick, onMounted } from "vue";
-import { RouterLink } from "vue-router";
-import { useRoute } from "vue-router";
 import { drills, poolFor, checkInput, drillById } from "../data/drills.js";
 import { bySlug } from "../data/commands.js";
 import { store, addXp, toast, recordMistake, resolveMistake } from "../composables/useStore.js";
 
-const route = useRoute();
 
 // A review row links to the reference only when that command has an article.
 const articleSlug = (cmd) => {
@@ -14,7 +11,9 @@ const articleSlug = (cmd) => {
   return bySlug(slug) ? slug : null;
 };
 
-const SESSION_SIZE = 10;
+// Questions per round — the reader picks one before starting.
+const SIZES = [5, 10, 20];
+const sessionSize = ref(10);
 
 const phase = ref("select"); // select | quiz | result
 const game = ref(null); // 'choice' | 'input'
@@ -28,6 +27,7 @@ const wasCorrect = ref(false);
 const chosen = ref(null);
 const inputVal = ref("");
 const inputEl = ref(null);
+const nextBtn = ref(null);
 const showHint = ref(false);
 const showSyntaxHint = ref(false);
 
@@ -48,7 +48,7 @@ function shuffle(arr) {
 function start(which) {
   game.value = which;
   const pool = poolFor(which);
-  const picked = shuffle(pool).slice(0, Math.min(SESSION_SIZE, pool.length));
+  const picked = shuffle(pool).slice(0, Math.min(sessionSize.value, pool.length));
   session.value = picked.map((q) => ({
     ...q,
     _mode: which,
@@ -61,8 +61,10 @@ function start(which) {
   phase.value = "quiz";
 }
 
-function startMistakes() {
-  const retryQuestions = store.mistakes.map((mistake) => {
+// With an id (from 筆記 → 重練這題) only that one mistake is retried.
+function startMistakes(onlyId = null) {
+  const source = onlyId ? store.mistakes.filter((mistake) => mistake.id === onlyId) : store.mistakes;
+  const retryQuestions = source.map((mistake) => {
     const drill = drillById(mistake.drillId);
     if (!drill) return null;
     return {
@@ -73,7 +75,7 @@ function startMistakes() {
     };
   }).filter(Boolean);
   if (!retryQuestions.length) {
-    toast("錯題簿是空的", "先完成一般練習，答錯的題目會自動收進錯題簿。", "warn");
+    toast("還沒有錯題", "先完成一般練習，答錯的題目會自動收進筆記。", "warn");
     return;
   }
   game.value = "mistakes";
@@ -114,6 +116,8 @@ function submitInput() {
 
 function finishQuestion(given) {
   answered.value = true;
+  // Enter moves on from the dialog, just as it submitted the answer.
+  nextTick(() => nextBtn.value?.focus());
   if (wasCorrect.value) {
     score.value++;
     if (game.value === "mistakes") resolveMistake(current.value._mistakeId);
@@ -156,7 +160,8 @@ function restartRound() {
 }
 
 onMounted(() => {
-  if (route.query.mode === "mistakes") startMistakes();
+  const params = new URLSearchParams(window.location.search);
+  if (params.get("mode") === "mistakes") startMistakes(params.get("id"));
 });
 
 const wrongOnes = computed(() => results.value.filter((r) => !r.correct));
@@ -178,8 +183,24 @@ const inputCount = poolFor("input").length;
     <template v-if="phase === 'select'">
       <header class="pr-head reveal">
         <h1 class="pr-title">測驗</h1>
-        <p class="u-serif pr-sub">選一種方式開始。每回合隨機抽出 {{ SESSION_SIZE }} 題，答題後立即閱讀正解與說明。</p>
+        <p class="u-serif pr-sub">選一種方式開始，答題後立即看正解與說明。</p>
       </header>
+
+      <div class="pr-settings" role="radiogroup" aria-label="每回合題數">
+        <span class="pr-settings__label">每回合</span>
+        <button
+          v-for="size in SIZES"
+          :key="size"
+          type="button"
+          role="radio"
+          class="pr-settings__option"
+          :class="{ 'is-on': sessionSize === size }"
+          :aria-checked="sessionSize === size"
+          @click="sessionSize = size"
+        >
+          {{ size }} 題
+        </button>
+      </div>
 
       <div class="practice-modes">
         <button class="practice-mode reveal" @click="start('choice')">
@@ -291,35 +312,37 @@ const inputCount = poolFor("input").length;
             </button>
           </div>
 
-          <!-- FEEDBACK -->
-          <Transition name="fade">
-            <div v-if="answered" class="feedback editor-feedback" :class="wasCorrect ? 'feedback--ok' : 'feedback--no'">
-              <div class="feedback__head">
-                <span class="feedback__badge">{{ wasCorrect ? "✓" : "✕" }}</span>
-                <div>
-                  <b>{{ wasCorrect ? "答對了" : "再看一次" }}</b>
-                  <small v-if="wasCorrect" class="u-serif">做得很好。</small>
-                  <small v-else class="u-serif">別擔心，看正解就記住了。</small>
-                </div>
-              </div>
-              <div v-if="!wasCorrect" class="feedback__answer feedback__answer--given">
-                <span class="u-mono feedback__label">你的答案</span>
-                <code>{{ currentMode === "choice" ? chosen : inputVal }}</code>
-              </div>
-              <div class="feedback__answer">
-                <span class="u-mono feedback__label">正確答案</span>
-                <code>{{ current.solution }}</code>
-              </div>
-              <div class="feedback__note">
-                <span class="u-mono feedback__label">{{ wasCorrect ? "補充說明" : "為什麼答錯" }}</span>
-                <p>{{ current.note.zh }}</p>
-              </div>
-              <button class="btn" @click="next">
-                {{ isLast ? "看成績" : "下一題" }} <span aria-hidden="true">→</span>
-              </button>
-            </div>
-          </Transition>
         </article>
+          <!-- FEEDBACK: a dialog over the question, so the page never moves. -->
+        <Teleport to="body">
+          <div v-if="answered" class="answer-modal" @keydown.esc="next">
+          <div class="feedback editor-feedback answer-modal__card" :class="wasCorrect ? 'feedback--ok' : 'feedback--no'" role="dialog" aria-modal="true" aria-label="答題結果">
+            <div class="feedback__head">
+              <span class="feedback__badge">{{ wasCorrect ? "✓" : "✕" }}</span>
+              <div>
+                <b>{{ wasCorrect ? "答對了" : "再看一次" }}</b>
+                <small v-if="wasCorrect" class="u-serif">做得很好。</small>
+                <small v-else class="u-serif">別擔心，看正解就記住了。</small>
+              </div>
+            </div>
+            <div v-if="!wasCorrect" class="feedback__answer feedback__answer--given">
+              <span class="u-mono feedback__label">你的答案</span>
+              <code>{{ currentMode === "choice" ? chosen : inputVal }}</code>
+            </div>
+            <div class="feedback__answer">
+              <span class="u-mono feedback__label">正確答案</span>
+              <code>{{ current.solution }}</code>
+            </div>
+            <div class="feedback__note">
+              <span class="u-mono feedback__label">{{ wasCorrect ? "補充說明" : "為什麼答錯" }}</span>
+              <p>{{ current.note.zh }}</p>
+            </div>
+            <button ref="nextBtn" class="btn" @click="next">
+              {{ isLast ? "看成績" : "下一題" }} <span aria-hidden="true">→</span>
+            </button>
+          </div>
+          </div>
+        </Teleport>
       </div>
     </template>
 
@@ -351,9 +374,9 @@ const inputCount = poolFor("input").length;
                 <span class="review-correct">正解：<code>{{ r.q.solution }}</code></span>
               </div>
             </div>
-            <RouterLink v-if="articleSlug(r.q.cmd)" :to="`/reference/${articleSlug(r.q.cmd)}`" class="review-link">
+            <a v-if="articleSlug(r.q.cmd)" :href="`/reference/${articleSlug(r.q.cmd)}`" class="review-link">
               讀手冊 →
-            </RouterLink>
+            </a>
           </div>
         </div>
         <p v-else class="u-serif result-perfect">滿分——連錯題複習都省了。要不要挑戰另一種遊戲？</p>
@@ -429,6 +452,22 @@ const inputCount = poolFor("input").length;
 
 /* Git Daily weekend practice edition */
 .practice { --practice-body: 16px; padding-top: 30px; padding-bottom: 72px; }
+/* Desktop: one screen (see Base.astro, body.is-app); long result lists scroll inside. */
+@media (min-width: 1081px) and (min-height: 620px) {
+  .practice { height: 100%; overflow-y: auto; padding-bottom: 24px; }
+}
+.pr-settings { display: flex; align-items: center; gap: 8px; margin: 0 0 20px; font-family: var(--serif-tc); font-size: 14px; }
+.pr-settings__label { margin-right: 6px; color: var(--ink-faint); }
+.pr-settings__option { padding: 6px 14px; border: 1px solid var(--border); background: transparent; font-family: var(--mono); font-size: 13px; color: var(--ink-soft); cursor: pointer; }
+.pr-settings__option.is-on { border-color: var(--primary); background: var(--primary); color: var(--paper); }
+.answer-modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 24px; background: color-mix(in srgb, var(--ink) 38%, transparent); animation: modal-fade .18s ease; }
+.answer-modal__card { width: min(560px, 100%); max-height: calc(100dvh - 48px); overflow-y: auto; margin: 0; background: var(--paper); box-shadow: 0 24px 60px rgba(0,0,0,.25); animation: modal-pop .22s cubic-bezier(.22,.61,.36,1); }
+/* The card sits over the page, so it needs a solid sheet and its own padding. */
+.answer-modal .answer-modal__card { padding: 26px 28px 24px; border: 2px solid var(--border); border-radius: 0; background: var(--paper); }
+.answer-modal .answer-modal__card.feedback--ok { border-color: var(--success); }
+.answer-modal .answer-modal__card.feedback--no { border-color: var(--danger); }
+@keyframes modal-fade { from { opacity: 0; } }
+@keyframes modal-pop { from { opacity: 0; transform: translateY(8px) scale(.98); } }
 .pr-head { text-align: left; margin-bottom: 32px; padding-bottom: 24px; border-bottom: 3px double var(--ink); }
 .pr-title { margin: 0; font-family: var(--serif-tc); font-size: clamp(26px,3vw,34px); font-weight: 900; line-height: 1.1; }
 .pr-sub { max-width: 64ch; margin: 18px 0 0; font-size: var(--practice-body); line-height: 1.8; }

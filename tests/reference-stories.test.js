@@ -8,7 +8,7 @@ import {
 
 const requiredFields = ["chapter", "scene", "choice", "result", "next"];
 
-test("every reference command has a complete tailored newsroom story", () => {
+test("every reference command has a complete tailored team story", () => {
   assert.equal(commands.length, 29);
   assert.deepEqual(
     Object.keys(referenceStories).sort(),

@@ -1,6 +1,5 @@
 <script setup>
 import { computed, nextTick, ref, shallowRef, watch } from "vue";
-import { useRoute } from "vue-router";
 import Terminal from "../components/Terminal.vue";
 import ChallengeRoadmap from "../components/challenge/ChallengeRoadmap.vue";
 import ChallengeBrief from "../components/challenge/ChallengeBrief.vue";
@@ -24,7 +23,6 @@ import {
 } from "../composables/useStore.js";
 import { shouldAwardMissionXp } from "../composables/progressRules.js";
 
-const route = useRoute();
 const firstOpen = challenges.findIndex(
   (item) => !store.completedMissions.includes(item.id),
 );
@@ -37,11 +35,16 @@ function indexFromQuery(id) {
   return position > -1 && position <= furthestOpen ? position : null;
 }
 
-const index = ref(indexFromQuery(route.query.c) ?? furthestOpen);
+const index = ref(
+  indexFromQuery(new URLSearchParams(window.location.search).get("c")) ??
+    furthestOpen,
+);
 const challenge = computed(() => challenges[index.value]);
 const engine = shallowRef(null);
 const terminalRef = ref(null);
-const feedbackRef = ref(null);
+const modalAction = ref(null);
+// The feedback shown in the dialog; null while it is closed.
+const modalOpen = ref(false);
 const stepState = ref([]);
 const hintLevel = ref(0);
 const completedNow = ref(false);
@@ -106,6 +109,17 @@ const feedback = computed(() => {
     showNext: false,
   };
 });
+// Only a finished challenge or a failed command opens the dialog; a correct
+// step in the middle of a multi-step challenge just lets you keep typing.
+const modal = computed(() => {
+  if (!modalOpen.value) return null;
+  if (achievementNow.value) return { tone: "success" };
+  return feedback.value && feedback.value.tone !== "info" ? feedback.value : null;
+});
+function closeModal() {
+  modalOpen.value = false;
+  nextTick(() => terminalRef.value?.focus());
+}
 const firstIncomplete = computed(() => {
   const position = challenges.findIndex(
     (item) => !store.completedMissions.includes(item.id),
@@ -124,6 +138,7 @@ function setupChallenge() {
   hintLevel.value = 0;
   completedNow.value = false;
   achievementNow.value = null;
+  modalOpen.value = false;
   const c = challenge.value;
   stepState.value = c.steps.map(() => false);
   const stepLine =
@@ -180,6 +195,7 @@ function selectChallenge(id) {
 }
 
 function goNext() {
+  modalOpen.value = false;
   if (index.value < challenges.length - 1) {
     index.value += 1;
     // "instant" overrides the global `html { scroll-behavior: smooth }`, so
@@ -196,34 +212,14 @@ function collapseHints() {
 }
 
 watch(index, setupChallenge, { immediate: true });
-// Arriving from another link while already on this page.
-watch(
-  () => route.query.c,
-  (id) => {
-    const target = indexFromQuery(id);
-    if (target !== null) index.value = target;
-  },
-);
 watch(
   () => engine.value && engine.value.state.lastAction,
   (action) => {
     if (!action) return;
-    // Mid-way through a multi-step challenge the player is still typing, so
-    // pulling the page down to the feedback would steal the terminal away.
-    // Only move for an error or for the step that finishes the challenge.
-    if (
-      challenge.value.steps.length > 1 &&
-      action.success &&
-      !completedNow.value
-    ) {
-      return;
+    if (!action.success || completedNow.value) {
+      modalOpen.value = true;
+      nextTick(() => modalAction.value?.focus());
     }
-    nextTick(() =>
-      feedbackRef.value?.scrollIntoView({
-        behavior: "smooth",
-        block: "nearest",
-      }),
-    );
   },
 );
 </script>
@@ -263,45 +259,67 @@ watch(
     />
 
     <div class="challenge-layout">
-      <main class="challenge-main">
+      <div class="challenge-main">
         <div class="terminal-frame">
           <div class="terminal-frame__title"><b>終端機</b></div>
           <Terminal v-if="engine" ref="terminalRef" :engine="engine" />
         </div>
 
+      </div>
+
+      <!-- Results open as a dialog over the page, so the terminal never moves. -->
+      <Teleport to="body">
         <div
-          v-if="achievementNow || feedback"
-          ref="feedbackRef"
-          class="challenge-feedback"
+          v-if="modal"
+          class="result-modal"
+          @click.self="closeModal"
+          @keydown.esc="closeModal"
         >
           <ChallengeAchievement
             v-if="achievementNow"
+            class="result-modal__card"
+            role="dialog"
+            aria-modal="true"
             :achievement="achievementNow"
             @continue="goNext"
           />
           <section
-            v-else-if="feedback"
-            class="challenge-complete card"
-            :class="`is-${feedback.tone}`"
+            v-else
+            class="result-modal__card challenge-complete card"
+            :class="`is-${modal.tone}`"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="result-title"
           >
-            <p>{{ feedback.label }}</p>
-            <h3>{{ feedback.title }}</h3>
+            <p>{{ modal.label }}</p>
+            <h3 id="result-title">{{ modal.title }}</h3>
             <dl class="challenge-complete__desk">
-              <div v-for="row in feedback.rows" :key="row.dt">
+              <div v-for="row in modal.rows" :key="row.dt">
                 <dt>{{ row.dt }}</dt>
                 <dd>{{ row.dd }}</dd>
               </div>
             </dl>
-            <button
-              v-if="feedback.showNext"
-              class="btn challenge-complete__next"
-              @click="goNext"
-            >
-              下一關 →
-            </button>
+            <div class="challenge-complete__actions">
+              <button
+                v-if="modal.showNext"
+                type="button"
+                class="challenge-complete__again"
+                @click="closeModal"
+              >
+                留在這關
+              </button>
+              <button
+                ref="modalAction"
+                type="button"
+                class="btn challenge-complete__next"
+                @click="modal.showNext ? goNext() : closeModal()"
+              >
+                {{ modal.showNext ? "下一關 →" : modal.tone === "error" ? "再試一次" : "繼續" }}
+              </button>
+            </div>
           </section>
         </div>
-      </main>
+      </Teleport>
 
       <GitVisualization
         v-if="engine"
@@ -493,10 +511,98 @@ watch(
   line-height: 1.7;
   color: var(--ink-soft);
 }
-.challenge-complete__next {
-  align-self: flex-end;
+.challenge-complete__actions {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 18px;
+  margin-top: 6px;
+}
+.challenge-complete__again {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-family: var(--serif-tc);
+  font-size: 14px;
+  color: var(--ink-faint);
+  cursor: pointer;
+}
+.challenge-complete__again:hover {
+  color: var(--ink);
 }
 
+/* ---------- Result dialog ---------- */
+.result-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: color-mix(in srgb, var(--ink) 38%, transparent);
+  animation: modal-fade 0.18s ease;
+}
+.result-modal__card {
+  width: min(520px, 100%);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  margin: 0;
+  background: var(--paper);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.25);
+  animation: modal-pop 0.22s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+.result-modal__card.challenge-complete {
+  padding: 26px 28px 24px;
+  gap: 12px;
+}
+.result-modal__card.challenge-complete p {
+  font-size: 12px;
+}
+.result-modal__card.challenge-complete h3 {
+  font-size: 24px;
+}
+.result-modal__card .challenge-complete__desk dt {
+  font-size: 11px;
+}
+.result-modal__card .challenge-complete__desk dd {
+  font-size: 14px;
+}
+@keyframes modal-fade {
+  from { opacity: 0; }
+}
+@keyframes modal-pop {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+
+/* Desktop: the whole challenge fits one screen (see Base.astro, body.is-app).
+   The terminal takes the free height; overflow scrolls inside its panel. */
+@media (min-width: 1081px) and (min-height: 620px) {
+  .challenge-page {
+    height: 100%;
+    min-height: 0;
+    gap: 12px;
+    padding-bottom: 16px;
+  }
+  .challenge-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    margin-top: 0;
+    align-items: stretch;
+  }
+  .challenge-main {
+    min-height: 0;
+    overflow-y: auto;
+  }
+  .terminal-frame {
+    flex: 1 1 auto;
+    height: auto;
+    min-height: 220px;
+  }
+  .challenge-layout > .visualization {
+    min-height: 0;
+    overflow-y: auto;
+  }
+}
 @media (max-width: 1080px) {
   .challenge-page {
     min-height: 0;

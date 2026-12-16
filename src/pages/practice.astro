@@ -1,0 +1,7 @@
+---
+import Base from "../layouts/Base.astro";
+import Practice from "../views/Practice.vue";
+---
+
+<!-- Built from what this browser has saved, so it renders on the client only. -->
+<Base page="practice" app><Practice client:only="vue" /></Base>

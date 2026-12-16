@@ -79,8 +79,8 @@ test("article runs long-form on the left with a reference sidebar", () => {
 });
 
 test("the command name is the headline and saving it is a real control", () => {
-  assert.match(source, /\.ref__title h2\s*\{[^}]*font-family:\s*var\(--mono\)/s);
-  assert.match(source, /\.ref__title h2\s*\{[^}]*font-size:\s*clamp\(38px, 6\.6vw, 88px\)/s);
+  assert.match(source, /\.ref__title h1\s*\{[^}]*font-family:\s*var\(--mono\)/s);
+  assert.match(source, /\.ref__title h1\s*\{[^}]*font-size:\s*clamp\(38px, 6\.6vw, 88px\)/s);
   assert.ok(source.includes('class="ref__fav"'));
   assert.ok(source.includes("toggleFavorite"));
 });

@@ -29,9 +29,9 @@ const focusSlug = computed(() => {
       <dl class="brief__focus">
         <dt>本關指令</dt>
         <dd>
-          <RouterLink v-if="focusSlug" :to="`/reference/${focusSlug}`" class="brief__focus-link" title="到手冊看這個指令">
+          <a v-if="focusSlug" :href="`/reference/${focusSlug}`" class="brief__focus-link" title="到手冊看這個指令">
             <code>{{ challenge.focus }}</code><span>手冊 →</span>
-          </RouterLink>
+          </a>
           <code v-else>{{ challenge.focus }}</code>
         </dd>
       </dl>

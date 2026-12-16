@@ -1,16 +1,19 @@
 <script setup>
+import { useHydrated } from "../composables/useHydrated.js";
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
-import { RouterLink } from "vue-router";
 import { store } from "../composables/useStore.js";
 import { challenges } from "../data/challenges.js";
 
-const completed = computed(() => store.completedMissions.length);
+const hydrated = useHydrated();
+// Saved progress only after mount — see useHydrated.
+const done = computed(() => (hydrated.value ? store.completedMissions : []));
+const completed = computed(() => done.value.length);
 const progress = computed(() =>
   Math.round((completed.value / challenges.length) * 100),
 );
 const nextChallenge = computed(
   () =>
-    challenges.find((item) => !store.completedMissions.includes(item.id)) ||
+    challenges.find((item) => !done.value.includes(item.id)) ||
     challenges[0],
 );
 
@@ -81,32 +84,33 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="home">
-    <main class="wrap front">
+    <div class="wrap front">
       <section class="hero">
         <div class="hero__story">
-          <h1>邊打指令，邊看懂 Git。</h1>
+          <p class="hero__kicker">互動式 Git 中文教學</p>
+          <h1>一行指令，看懂 Git。</h1>
           <p class="hero__en">Type a command. Watch Git answer.</p>
           <p class="hero__deck">
             每輸入一個指令，工作流程、提交歷史與分支圖都會立刻回應。你是從變化裡看懂
             Git，而不是背下語法。
           </p>
           <div class="hero__actions">
-            <RouterLink to="/reference" class="btn btn--ghost btn--lg"
-              >翻開手冊</RouterLink
+            <a href="/reference" class="btn btn--ghost btn--lg"
+              >翻開手冊</a
             >
-            <RouterLink to="/game" class="btn btn--lg">{{
+            <a href="/game" class="btn btn--lg">{{
               completed ? "繼續闖關" : "開始第一關"
-            }}</RouterLink>
+            }}</a>
           </div>
         </div>
 
-        <RouterLink
+        <a
           class="hero__next"
-          :to="{ path: '/game', query: { c: nextChallenge.id } }"
+          :href="`/game?c=${nextChallenge.id}`"
         >
           <p class="hero__next-label">下一關</p>
           <p class="hero__next-no">{{ nextChallenge.code }}</p>
-          <h3>{{ nextChallenge.title.zh }}</h3>
+          <h2>{{ nextChallenge.title.zh }}</h2>
           <p class="hero__next-en">{{ nextChallenge.title.en }}</p>
           <div class="hero__meter">
             <div :style="{ width: progress + '%' }"></div>
@@ -114,7 +118,7 @@ onBeforeUnmount(() => {
           <p class="hero__next-stat">
             已完成 {{ completed }} / {{ challenges.length }} 關
           </p>
-        </RouterLink>
+        </a>
       </section>
 
       <section class="demo reveal">
@@ -127,13 +131,13 @@ onBeforeUnmount(() => {
         <p class="demo__caption">一行指令，一個資料夾就此擁有記憶。</p>
       </section>
 
-    </main>
+    </div>
   </div>
 </template>
 
 <style scoped>
 .front {
-  padding-top: 32px;
+  padding-top: 18px;
   padding-bottom: 32px;
 }
 
@@ -144,6 +148,14 @@ onBeforeUnmount(() => {
   gap: 80px;
   align-items: end;
   padding-bottom: 40px;
+}
+.hero__kicker {
+  margin: 0 0 8px;
+  font-family: var(--serif-tc);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--primary);
 }
 .hero__story h1 {
   margin: 0;
@@ -186,7 +198,7 @@ onBeforeUnmount(() => {
 .hero__next:hover h3 {
   color: var(--primary);
 }
-.hero__next h3 {
+.hero__next h2 {
   transition: color 0.2s;
 }
 .hero__next-label {
@@ -205,7 +217,7 @@ onBeforeUnmount(() => {
   letter-spacing: -0.03em;
   color: var(--primary);
 }
-.hero__next h3 {
+.hero__next h2 {
   margin: 16px 0 1px;
   font-family: var(--serif-tc);
   font-size: 22px;
@@ -335,7 +347,15 @@ onBeforeUnmount(() => {
     gap: 36px;
     padding-bottom: 48px;
   }
-  .hero__story h1 {
+  .hero__kicker {
+  margin: 0 0 12px;
+  font-family: var(--serif-tc);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  color: var(--primary);
+}
+.hero__story h1 {
     font-size: clamp(32px, 10.5vw, 46px);
     line-height: 1.2;
     white-space: normal;
@@ -388,5 +408,27 @@ onBeforeUnmount(() => {
   .demo__terminal {
     padding: 26px 18px;
   }
+}
+
+/* Desktop: one fixed screen, like the game page (see Base.astro, body.is-app).
+   The hero keeps its size; the terminal demo takes whatever height is left. */
+@media (min-width: 1081px) and (min-height: 620px) {
+  .home { height: 100%; }
+  .front { display: flex; flex-direction: column; height: 100%; padding-bottom: 20px; overflow-y: auto; }
+  .hero { flex: none; }
+  .demo { flex: 1 1 auto; min-height: 150px; display: flex; flex-direction: column; }
+  .demo__terminal { flex: 1 1 auto; display: flex; align-items: center; }
+  .demo__terminal pre { flex: 1; }
+  .demo__caption { flex: none; }
+}
+@media (min-width: 1081px) and (min-height: 620px) and (max-height: 820px) {
+  .hero { padding-bottom: 24px; }
+  .hero__actions { margin-top: 18px; }
+  .hero__deck { margin-top: 10px; }
+  .front { padding-top: 12px; padding-bottom: 12px; }
+  .demo { min-height: 96px; }
+  .demo__terminal { padding-top: 12px; padding-bottom: 12px; }
+  .demo__terminal pre { font-size: 15px; line-height: 1.6; min-height: calc(3 * 1.6em); }
+  .demo__caption { margin-top: 10px; }
 }
 </style>

@@ -1,7 +1,11 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="4" fill="#f7f3ea"/>
-  <rect x="5" y="5" width="54" height="54" rx="2" fill="none" stroke="#192333" stroke-width="2"/>
-  <rect x="9" y="9" width="46" height="46" fill="none" stroke="#192333" stroke-width="1"/>
-  <path d="M32 12v40" stroke="#192333" stroke-width="1" opacity=".35"/>
-  <text x="32" y="41" fill="#192333" font-family="Georgia,serif" font-size="25" font-weight="700" text-anchor="middle">GD</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1000" role="img" aria-label="Git Daily">
+  <defs><linearGradient id="bar" gradientUnits="userSpaceOnUse" x1="531.3" x2="705.8" y1="0" y2="0"><stop offset="0" stop-color="#1F2937"/><stop offset="1" stop-color="#315C46"/></linearGradient></defs>
+  <rect width="1000" height="1000" rx="200" fill="#F8F5EE"/>
+  <g transform="translate(89.3 119.5) scale(0.853)">
+    <path fill="#1F2937" d="M424 78Q494 78 539 97Q584 116 618 143Q629 152 638 152Q657 152 663 92L686 92Q684 132 683 189.5Q682 247 682 342L659 342Q652 270 634.5 221.5Q617 173 567 139Q546 125 518 117Q490 109 464 109Q406 109 368 140.5Q330 172 307.5 222.5Q285 273 275.5 332.5Q266 392 266 448Q266 628 310 711Q354 794 427 794Q443 794 455 791Q467 788 476 782Q487 774 492 762Q497 750 497 732L497 632Q497 583 489.5 559Q482 535 460 526Q438 517 396 516L396 496Q419 497 452 497.5Q485 498 521 498.5Q557 499 587 499Q635 499 675.5 498Q716 497 741 496L741 516Q724 517 715 523Q706 529 703 547Q700 565 700 602L700 800L680 800Q679 783 672 763Q665 743 649 743Q641 743 626.5 747Q612 751 581 766Q542 785 498.5 799.5Q455 814 412 814Q287 814 203 771Q119 728 77.5 647Q36 566 36 452Q36 340 85.5 256Q135 172 222.5 125Q310 78 424 78Z"/>
+    <rect x="388.5" y="460.7" width="317.3" height="73.6" fill="url(#bar)"/>
+    <path d="M681.8 497.5L864.4 357.7M681.8 497.5L864.4 600.6" stroke="#315C46" stroke-width="47.8" stroke-linecap="round" fill="none"/>
+    <circle cx="864.4" cy="357.7" r="62.6" fill="#315C46"/>
+    <circle cx="864.4" cy="600.6" r="62.6" fill="#315C46"/>
+  </g>
 </svg>

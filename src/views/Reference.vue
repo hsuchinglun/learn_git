@@ -1,6 +1,6 @@
 <script setup>
-import { computed, ref, watch, onMounted } from "vue";
-import { useRoute, useRouter, RouterLink } from "vue-router";
+import { useHydrated } from "../composables/useHydrated.js";
+import { computed, ref, onMounted } from "vue";
 import { categories, commands, byCategory, bySlug } from "../data/commands.js";
 import { storyBySlug } from "../data/referenceStories.js";
 import {
@@ -10,13 +10,15 @@ import {
   toast,
 } from "../composables/useStore.js";
 
-const route = useRoute();
-const router = useRouter();
+const props = defineProps({ slug: { type: String, required: true } });
 const query = ref("");
 
-const current = computed(() => bySlug(route.params.cmd) || commands[0]);
+const current = computed(() => bySlug(props.slug) || commands[0]);
 const story = computed(() => storyBySlug(current.value.slug));
-const isFav = computed(() => store.favorites.includes(current.value.slug));
+const hydrated = useHydrated();
+const isFav = computed(
+  () => hydrated.value && store.favorites.includes(current.value.slug),
+);
 const currentCategory = computed(() =>
   categories.find((category) => category.id === current.value.category),
 );
@@ -37,16 +39,9 @@ const commandIndex = computed(() =>
   commands.findIndex((item) => item.slug === current.value.slug),
 );
 
-watch(
-  () => route.params.cmd,
-  () => {
-    if (current.value) pushRecent(current.value.slug);
-  },
-  { immediate: true },
-);
-
+// Client only: the server render must not touch the reader's history.
 onMounted(() => {
-  if (!route.params.cmd) router.replace(`/reference/${commands[0].slug}`);
+  if (current.value) pushRecent(current.value.slug);
 });
 
 function fav() {
@@ -65,9 +60,9 @@ function renderParts(parts) {
 </script>
 
 <template>
-  <main class="wrap ref">
+  <div class="wrap ref">
     <header class="ref__head">
-      <h1>指令手冊</h1>
+      <p class="ref__head-title">指令手冊</p>
       <label class="ref__search">
         <input
           v-model="query"
@@ -79,25 +74,25 @@ function renderParts(parts) {
     </header>
 
     <nav class="ref__chapters" aria-label="全部章節">
-      <RouterLink
+      <a
         v-for="category in categories"
         :key="category.id"
-        :to="`/reference/${byCategory(category.id)[0].slug}`"
+        :href="`/reference/${byCategory(category.id)[0].slug}`"
         :class="{
           active: category.id === current.category,
           'is-danger': category.id === 'danger',
         }"
-        >{{ category.zh }}</RouterLink
+        >{{ category.zh }}</a
       >
     </nav>
 
     <nav class="ref__strip" aria-label="章節指令">
-      <RouterLink
+      <a
         v-for="command in visibleCommands"
         :key="command.slug"
-        :to="`/reference/${command.slug}`"
+        :href="`/reference/${command.slug}`"
         :class="{ active: command.slug === current.slug }"
-        >{{ command.name }}</RouterLink
+        >{{ command.name }}</a
       >
     </nav>
 
@@ -109,7 +104,7 @@ function renderParts(parts) {
           }}</b>
           <span>第 {{ commandIndex + 1 }} 篇，共 {{ commands.length }} 篇</span>
         </p>
-        <h2>{{ current.name }}</h2>
+        <h1>{{ current.name }}</h1>
         <p class="ref__tagline">{{ current.tagline.zh }}</p>
         <p class="ref__meta">
           <button
@@ -139,14 +134,14 @@ function renderParts(parts) {
         <div class="ref__main">
           <p class="ref__lead">{{ story.scene }}</p>
 
-          <h3>為什麼現在用 {{ current.name }}</h3>
+          <h2>為什麼現在用 {{ current.name }}</h2>
           <p>{{ story.choice }}</p>
 
-          <h3>核心概念</h3>
+          <h2>核心概念</h2>
           <p>{{ current.what.zh }}</p>
           <p>{{ current.scenario?.zh || current.why.zh }}</p>
 
-          <h3>Git 內部發生了什麼</h3>
+          <h2>Git 內部發生了什麼</h2>
           <p>
             {{
               current.internals?.zh ||
@@ -161,7 +156,7 @@ function renderParts(parts) {
             </template>
           </div>
 
-          <h3>在終端機試一次</h3>
+          <h2>在終端機試一次</h2>
           <div class="ref__terminal">
             <pre><span
               v-for="(line, index) in current.example"
@@ -176,14 +171,14 @@ function renderParts(parts) {
             }}
           </p>
 
-          <h3>結果</h3>
+          <h2>結果</h2>
           <p>{{ story.result }}</p>
           <p class="ref__next-scene">{{ story.next }}</p>
         </div>
 
         <aside class="ref__aside">
           <section>
-            <h4>語法</h4>
+            <h3>語法</h3>
             <dl class="ref__syntax">
               <div v-for="(syntax, index) in current.syntax" :key="index">
                 <dt><code>{{ syntax.code }}</code></dt>
@@ -193,7 +188,7 @@ function renderParts(parts) {
           </section>
 
           <section>
-            <h4>容易踩到的坑</h4>
+            <h3>容易踩到的坑</h3>
             <ul class="ref__mistakes">
               <li v-for="(mistake, index) in current.mistakes" :key="index">
                 {{ mistake.zh }}
@@ -202,22 +197,22 @@ function renderParts(parts) {
           </section>
 
           <section v-if="relatedCmds.length">
-            <h4>接著讀</h4>
+            <h3>接著讀</h3>
             <nav class="ref__related">
-              <RouterLink
+              <a
                 v-for="related in relatedCmds"
                 :key="related.slug"
-                :to="`/reference/${related.slug}`"
+                :href="`/reference/${related.slug}`"
               >
                 <b>{{ related.name }}</b>
                 <span>{{ related.tagline.zh }}</span>
-              </RouterLink>
+              </a>
             </nav>
           </section>
         </aside>
       </div>
     </article>
-  </main>
+  </div>
 </template>
 
 <style scoped>
@@ -236,7 +231,7 @@ function renderParts(parts) {
   padding-bottom: 16px;
   border-bottom: 1px solid var(--ink);
 }
-.ref__head h1 {
+.ref__head-title {
   margin: 0;
   font-family: var(--serif-tc);
   font-size: clamp(24px, 3vw, 34px);
@@ -345,7 +340,7 @@ function renderParts(parts) {
 .ref__kicker b.is-danger {
   color: var(--danger);
 }
-.ref__title h2 {
+.ref__title h1 {
   margin: 10px 0 0;
   font-family: var(--mono);
   font-size: clamp(38px, 6.6vw, 88px);
@@ -446,7 +441,7 @@ function renderParts(parts) {
   line-height: 1.95;
   color: var(--ink);
 }
-.ref__main h3 {
+.ref__main h2 {
   margin: 44px 0 14px;
   font-family: var(--serif-tc);
   font-size: 20px;
@@ -520,7 +515,7 @@ function renderParts(parts) {
 .ref__aside section + section {
   margin-top: 40px;
 }
-.ref__aside h4 {
+.ref__aside h3 {
   margin: 0 0 14px;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--ink);

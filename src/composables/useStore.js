@@ -3,13 +3,17 @@ import { DEFAULT_PROGRESS, migrateChallengeProgress } from "./progressRules.js";
 import { upsertMistake, removeMistake } from "./mistakeRecords.js";
 
 // -------- Persistent global store (theme, XP, progress, favorites) --------
+// Astro renders pages at build time, where there is no window. There the store
+// holds the defaults and never writes; the browser loads the saved state.
+const inBrowser = typeof window !== "undefined";
 const load = (k, fallback) => {
+  if (!inBrowser) return fallback;
   try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fallback; }
   catch { return fallback; }
 };
 
 export const store = reactive({
-  theme: document.documentElement.getAttribute("data-theme") || "light",
+  theme: (inBrowser && document.documentElement.getAttribute("data-theme")) || "light",
   xp: load("gd-xp", DEFAULT_PROGRESS.xp),
   completedMissions: migrateChallengeProgress(load("gd-missions", [...DEFAULT_PROGRESS.completedMissions])),
   favorites: load("gd-favs", [...DEFAULT_PROGRESS.favorites]),
@@ -19,6 +23,7 @@ export const store = reactive({
 });
 
 // -------- Persistence --------
+if (inBrowser) {
 watch(() => store.theme, (t) => {
   document.documentElement.setAttribute("data-theme", t);
   localStorage.setItem("gd-theme", t);
@@ -29,6 +34,7 @@ watch(() => store.favorites, (v) => localStorage.setItem("gd-favs", JSON.stringi
 watch(() => store.recent, (v) => localStorage.setItem("gd-recent", JSON.stringify(v)), { deep: true });
 watch(() => store.unlockedAchievements, (v) => localStorage.setItem("gd-achievements", JSON.stringify(v)), { deep: true });
 watch(() => store.mistakes, (v) => localStorage.setItem("gd-mistakes", JSON.stringify(v)), { deep: true });
+}
 
 // -------- Actions --------
 export function toggleTheme() {

@@ -1,0 +1,142 @@
+---
+import "../style.css";
+import SiteNav from "../components/SiteNav.vue";
+import SiteFooter from "../components/SiteFooter.vue";
+import ToastHost from "../components/ToastHost.vue";
+import { SITE_NAME, seoFor } from "../seo.js";
+
+interface Props {
+  /** Page name — drives the title, description and the active nav item. */
+  page: string;
+  /** For a command page: its slug. */
+  slug?: string;
+  noindex?: boolean;
+  /** Fit the page to one screen on desktop (the game: you type, it never scrolls). */
+  app?: boolean;
+}
+const { page, slug, noindex = false, app = false, footer = true } = Astro.props;
+const { title, description } = seoFor(page, slug);
+// The build writes /x.html, but the page is served (and linked) as /x.
+const path = Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
+const canonical = new URL(path, Astro.site).href;
+const ogImage = new URL("/og.png", Astro.site).href;
+---
+
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="robots" content={noindex ? "noindex" : "index, follow"} />
+    {!noindex && <link rel="canonical" href={canonical} />}
+    <meta name="theme-color" content="#F8F5EE" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="sitemap" href="/sitemap-index.xml" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE_NAME} />
+    <meta property="og:locale" content="zh_TW" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Git Daily · 一行指令，看懂 Git。" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content={ogImage} />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+
+    {page === "home" && (
+      <script type="application/ld+json" set:html={JSON.stringify({
+        "@context": "https://schema.org",
+        "@type": "Course",
+        name: SITE_NAME,
+        description: "互動式中文 Git 教學：指令手冊、情境闖關與測驗。",
+        inLanguage: "zh-Hant-TW",
+        teaches: "Git 版本控制",
+        isAccessibleForFree: true,
+        provider: { "@type": "Organization", name: SITE_NAME },
+        hasCourseInstance: { "@type": "CourseInstance", courseMode: "online", courseWorkload: "PT6H" },
+      })} />
+    )}
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Only the weights the CSS uses. 500/600 fall to the nearest loaded weight. -->
+    <link
+      href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;700&family=IBM+Plex+Mono:wght@400;500&family=Noto+Serif+TC:wght@400;700;900&family=Playfair+Display:ital,wght@0,400..900;1,400&display=swap"
+      rel="stylesheet"
+    />
+
+    <!-- Restore the saved theme before first paint, so dark mode never flashes. -->
+    <script is:inline>
+      const savedTheme = localStorage.getItem("gd-theme");
+      if (savedTheme) document.documentElement.setAttribute("data-theme", savedTheme);
+    </script>
+  </head>
+  <body class:list={[{ "is-app": app, "no-footer": app && !footer }]}>
+    <SiteNav client:load current={page} />
+    <main id="main" class="page">
+      <slot />
+    </main>
+    <SiteFooter />
+    <ToastHost client:only="vue" />
+
+    <script>
+      // Scroll reveal: fade sections in as they enter the viewport. Islands
+      // mount after this runs, so new .reveal nodes are picked up as they appear.
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      const io =
+        "IntersectionObserver" in window && !reduce
+          ? new IntersectionObserver(
+              (entries) => {
+                entries.forEach((entry) => {
+                  if (entry.isIntersecting) {
+                    entry.target.classList.add("in");
+                    io?.unobserve(entry.target);
+                  }
+                });
+              },
+              { threshold: 0.08 },
+            )
+          : null;
+
+      function scanReveals() {
+        document.querySelectorAll(".reveal:not(.in)").forEach((el) => {
+          if (io) io.observe(el);
+          else el.classList.add("in");
+        });
+      }
+
+      let raf = 0;
+      new MutationObserver(() => {
+        cancelAnimationFrame(raf);
+        raf = requestAnimationFrame(scanReveals);
+      }).observe(document.getElementById("main")!, { childList: true, subtree: true });
+      scanReveals();
+    </script>
+  </body>
+</html>
+
+<style is:global>
+  /* The old SPA faded each view in; every page load now does the same. */
+  .page { animation: page-in 0.45s cubic-bezier(0.22, 0.61, 0.36, 1); }
+  @keyframes page-in { from { opacity: 0; transform: translateY(10px); } }
+  @media (prefers-reduced-motion: reduce) { .page { animation: none; } }
+
+  /* One-screen pages on desktop: nav on top, the page fills the rest, and the
+     window itself never scrolls — only panels inside the page do. */
+  @media (min-width: 1081px) and (min-height: 620px) {
+    body.is-app { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+    body.is-app > astro-island:first-of-type { flex: none; }
+    body.is-app #main { flex: 1 1 auto; min-height: 0; animation: none; }
+    body.is-app #main > astro-island { display: block; height: 100%; }
+    /* App pages keep the footer pinned under the content; the game hides it. */
+    body.is-app > footer { flex: none; margin-top: 0; }
+    body.is-app.no-footer > footer { display: none; }
+  }
+</style>

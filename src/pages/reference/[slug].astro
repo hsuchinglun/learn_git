@@ -1,0 +1,13 @@
+---
+import Base from "../../layouts/Base.astro";
+import Reference from "../../views/Reference.vue";
+import { commands } from "../../data/commands.js";
+
+// One static, crawlable page per command.
+export function getStaticPaths() {
+  return commands.map((command) => ({ params: { slug: command.slug } }));
+}
+const { slug } = Astro.params;
+---
+
+<Base page="command" slug={slug}><Reference client:load slug={slug} /></Base>

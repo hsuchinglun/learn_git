@@ -18,7 +18,7 @@ test("practice records normalized wrong attempts", () => {
 });
 
 test("practice starts a mixed retry session from persisted mistake records", () => {
-  assert.ok(practice.includes('route.query.mode === "mistakes"'));
+  assert.ok(practice.includes('get("mode") === "mistakes"'));
   assert.ok(practice.includes("startMistakes"));
   assert.ok(practice.includes("drillById(mistake.drillId)"));
   assert.ok(practice.includes('game.value = "mistakes"'));
