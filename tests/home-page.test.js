@@ -7,18 +7,16 @@ const home = await readFile(
   "utf8",
 );
 
-test("home keeps its editorial hero, terminal demo, and chapter log", () => {
+test("home keeps a lean hero and terminal demo without a duplicate masthead", () => {
   for (const name of [
     'class="hero"',
     "hero__next",
     "demo__terminal",
-    "log__list",
-    "entryOf(chapter.id)",
   ]) {
     assert.ok(home.includes(name), name);
   }
-  assert.ok(home.includes("<h1>Git Daily</h1>"));
-  assert.ok(home.includes("七章，三十八關"));
+  assert.ok(!home.includes('class="masthead"'));
+  assert.ok(!home.includes("log__list"));
 });
 
 test("tablet layout stacks the hero without horizontal overflow", () => {
@@ -32,18 +30,14 @@ test("tablet layout stacks the hero without horizontal overflow", () => {
   );
 });
 
-test("mobile layout wraps headline, terminal output, and chapter metadata", () => {
+test("mobile layout wraps headline and terminal output", () => {
   assert.match(
     home,
-    /@media \(max-width:\s*600px\)[\s\S]*?\.hero__story h2\s*\{[^}]*white-space:\s*normal/,
+    /@media \(max-width:\s*600px\)[\s\S]*?\.hero__story h1\s*\{[^}]*white-space:\s*normal/,
   );
   assert.match(
     home,
     /@media \(max-width:\s*600px\)[\s\S]*?\.demo__terminal pre\s*\{[^}]*overflow-wrap:\s*anywhere/,
-  );
-  assert.match(
-    home,
-    /@media \(max-width:\s*600px\)[\s\S]*?\.log__item a\s*\{[^}]*grid-template-columns:\s*50px minmax\(0,\s*1fr\)/,
   );
 });
 

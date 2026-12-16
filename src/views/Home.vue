@@ -2,14 +2,8 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { RouterLink } from "vue-router";
 import { store } from "../composables/useStore.js";
-import { challenges, chapters } from "../data/challenges.js";
+import { challenges } from "../data/challenges.js";
 
-const today = new Date().toLocaleDateString("zh-TW", {
-  year: "numeric",
-  month: "long",
-  day: "numeric",
-  weekday: "long",
-});
 const completed = computed(() => store.completedMissions.length);
 const progress = computed(() =>
   Math.round((completed.value / challenges.length) * 100),
@@ -19,18 +13,6 @@ const nextChallenge = computed(
     challenges.find((item) => !store.completedMissions.includes(item.id)) ||
     challenges[0],
 );
-// The chapter the reader is standing in — drawn as HEAD on the commit spine.
-const headChapter = computed(() => nextChallenge.value.chapter);
-const countOf = (id) => challenges.filter((item) => item.chapter === id).length;
-// Jump straight to a chapter — its first challenge, or the furthest one the
-// reader has already reached inside it.
-function entryOf(chapterId) {
-  const inChapter = challenges.filter((item) => item.chapter === chapterId);
-  const open = inChapter.find(
-    (item) => !store.completedMissions.includes(item.id),
-  );
-  return (open || inChapter[0]).id;
-}
 
 /* The one animated moment on the page: the demo types itself, answers, holds,
    then starts over. It only runs while actually on screen, and not at all when
@@ -99,23 +81,10 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="home">
-    <header class="masthead">
-      <div class="wrap">
-        <div class="masthead__meta">
-          <span>第 001 號</span><span>{{ today }}</span
-          ><span>互動晨報</span>
-        </div>
-        <div class="masthead__title">
-          <h1>Git Daily</h1>
-          <p>像閱讀每日報紙一樣學習 Git</p>
-        </div>
-      </div>
-    </header>
-
     <main class="wrap front">
       <section class="hero">
         <div class="hero__story">
-          <h2>看著想法變成歷史。</h2>
+          <h1>看著想法變成歷史。</h1>
           <p class="hero__en">Learn Git by watching ideas become history.</p>
           <p class="hero__deck">
             每輸入一個指令，工作流程、提交歷史與分支圖都會立刻回應。你是從變化裡看懂
@@ -158,44 +127,11 @@ onBeforeUnmount(() => {
         <p class="demo__caption">一行指令，一個資料夾就此擁有記憶。</p>
       </section>
 
-      <section class="log reveal">
-        <h2 class="log__title">七章，三十八關</h2>
-        <ol class="log__list">
-          <li
-            v-for="chapter in chapters"
-            :key="chapter.id"
-            class="log__item"
-            :class="{ 'is-head': chapter.id === headChapter }"
-          >
-            <RouterLink
-              :to="{ path: '/game', query: { c: entryOf(chapter.id) } }"
-            >
-              <span class="log__ref">CH{{ chapter.number }}</span>
-              <span class="log__name">
-                <b>{{ chapter.title.zh }}</b>
-                <small>{{ chapter.title.en }}</small>
-              </span>
-              <span class="log__count">{{ countOf(chapter.id) }} 關</span>
-            </RouterLink>
-          </li>
-        </ol>
-      </section>
-
     </main>
   </div>
 </template>
 
 <style scoped>
-.masthead__title p {
-  margin: 0 0 6px;
-  font-family: var(--serif-tc);
-  font-size: 16px;
-  letter-spacing: 0.14em;
-  color: var(--ink-soft);
-}
-.masthead__meta {
-  font-size: 12px;
-}
 .front {
   padding-top: 72px;
   padding-bottom: 96px;
@@ -209,7 +145,7 @@ onBeforeUnmount(() => {
   align-items: end;
   padding-bottom: 84px;
 }
-.hero__story h2 {
+.hero__story h1 {
   margin: 0;
   font-family: var(--serif-tc);
   /* Sized so all nine characters stay on a single line at every width. */
@@ -370,85 +306,7 @@ onBeforeUnmount(() => {
   color: var(--ink-soft);
 }
 
-/* ---------- The commit spine: chapters drawn as a git log ---------- */
-.log {
-  margin-bottom: 88px;
-}
-.log__title {
-  margin: 0 0 34px;
-  font-family: var(--serif-tc);
-  font-size: clamp(26px, 3vw, 40px);
-  font-weight: 900;
-}
-.log__list {
-  list-style: none;
-  margin: 0;
-  padding: 0 0 0 34px;
-  border-left: 1px solid var(--border);
-}
-.log__item {
-  position: relative;
-}
 /* Each chapter is a commit node on the branch line. */
-.log__item::before {
-  content: "";
-  position: absolute;
-  left: -40px;
-  top: 26px;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  border: 1px solid var(--secondary);
-  background: var(--paper);
-  transition:
-    background 0.2s,
-    border-color 0.2s;
-}
-.log__item.is-head::before {
-  border-color: var(--primary);
-  background: var(--primary);
-  box-shadow: 0 0 0 4px color-mix(in srgb, var(--primary) 16%, transparent);
-}
-.log__item a {
-  display: grid;
-  grid-template-columns: 62px minmax(0, 1fr) auto;
-  align-items: baseline;
-  gap: 24px;
-  padding: 18px 0;
-  border-bottom: 1px solid var(--border-soft);
-}
-.log__item:last-child a {
-  border-bottom: 0;
-}
-.log__item a:hover .log__name b {
-  color: var(--primary);
-}
-.log__ref {
-  font-family: var(--mono);
-  font-size: 13px;
-  color: var(--ink-faint);
-}
-.log__name b {
-  font-family: var(--serif-tc);
-  font-size: 21px;
-  font-weight: 700;
-  transition: color 0.2s;
-}
-.log__name small {
-  margin-left: 12px;
-  font-family: var(--display);
-  font-size: 14px;
-  color: var(--ink-faint);
-}
-.log__count {
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--ink-faint);
-}
-.log__item.is-head .log__ref {
-  color: var(--primary);
-}
-
 
 @media (max-width: 900px) {
   .front {
@@ -469,10 +327,6 @@ onBeforeUnmount(() => {
   }
 }
 @media (max-width: 600px) {
-  .masthead__title p {
-    font-size: 14px;
-    letter-spacing: 0.08em;
-  }
   .front {
     padding-top: 34px;
     padding-bottom: 56px;
@@ -481,7 +335,7 @@ onBeforeUnmount(() => {
     gap: 36px;
     padding-bottom: 48px;
   }
-  .hero__story h2 {
+  .hero__story h1 {
     font-size: clamp(32px, 10.5vw, 46px);
     line-height: 1.2;
     white-space: normal;
@@ -519,30 +373,6 @@ onBeforeUnmount(() => {
     margin-top: 12px;
     font-size: 14px;
   }
-  .log {
-    margin-bottom: 56px;
-  }
-  .log__title {
-    margin-bottom: 22px;
-  }
-  .log__list {
-    padding-left: 28px;
-  }
-  .log__item::before {
-    left: -34px;
-  }
-  .log__item a {
-    grid-template-columns: 50px minmax(0, 1fr);
-    gap: 14px;
-    padding: 16px 0;
-  }
-  .log__count {
-    grid-column: 2;
-  }
-  .log__name small {
-    display: block;
-    margin: 3px 0 0;
-  }
   .demo__terminal {
     padding: 30px 22px;
   }
@@ -554,13 +384,6 @@ onBeforeUnmount(() => {
   }
   .hero__actions .btn {
     width: 100%;
-  }
-  .log__item a {
-    grid-template-columns: 42px minmax(0, 1fr);
-    gap: 10px;
-  }
-  .log__name b {
-    font-size: 19px;
   }
   .demo__terminal {
     padding: 26px 18px;
