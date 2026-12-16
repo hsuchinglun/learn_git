@@ -4,7 +4,7 @@ const year = new Date().getFullYear();
 
 <template>
   <footer class="footer">
-    <div class="wrap footer__colophon">© {{ year }} Git Daily · Built with Vue &amp; Vite</div>
+    <div class="wrap footer__colophon">© {{ year }} Git Daily · Made by 7Lun</div>
   </footer>
 </template>
 

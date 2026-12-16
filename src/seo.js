@@ -7,6 +7,7 @@ import { challenges } from "./data/challenges.js";
 export const SITE_URL = "https://git-daily.example.com";
 
 export const SITE_NAME = "Git Daily";
+export const HOME_TITLE = "Git Daily · 互動式 Git 教學";
 export const DEFAULT_DESCRIPTION =
   "Git Daily 是一本可以互動的 Git 教科書。29 篇指令手冊、38 關情境闖關與隨機測驗，讓你看著檔案移動、版本誕生、分支交會，真正理解 Git 而不是死背語法。";
 
@@ -70,7 +71,13 @@ function setLink(rel, href) {
 /** Keep title, description, canonical and social cards in step with the route. */
 export function applySeo(route) {
   const section = titleFor(route);
-  const title = section ? `${section} · ${SITE_NAME}` : SITE_NAME;
+  // The home page leads with the brand and says what the site is.
+  const title =
+    route.name === "home"
+      ? HOME_TITLE
+      : section
+        ? `${section} · ${SITE_NAME}`
+        : SITE_NAME;
   const description = describe(route).slice(0, 200);
   const url = origin() + route.path;
 

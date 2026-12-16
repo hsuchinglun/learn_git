@@ -38,7 +38,7 @@ test("router and primary navigation expose both library pages", () => {
 });
 
 test("footer is a single colophon line", () => {
-  assert.ok(footer.includes("© {{ year }} Git Daily · Built with Vue &amp; Vite"));
+  assert.ok(footer.includes("© {{ year }} Git Daily · Made by 7Lun"));
   assert.equal(footer.includes("RouterLink"), false);
 });
 
