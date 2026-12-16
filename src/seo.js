@@ -3,7 +3,7 @@ import { challenges } from "./data/challenges.js";
 
 // Production origin, for canonical URLs and the sitemap. Override at build time
 // with SITE_URL=https://your-domain npm run build.
-export const SITE_URL = "https://git-daily.example.com";
+export const SITE_URL = "https://gitdaily.pages.dev";
 
 export const SITE_NAME = "Git Daily";
 export const HOME_TITLE = "Git Daily · 互動式 Git 教學";
