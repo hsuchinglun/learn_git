@@ -84,8 +84,8 @@ onBeforeUnmount(() => {
     <main class="wrap front">
       <section class="hero">
         <div class="hero__story">
-          <h1>看著想法變成歷史。</h1>
-          <p class="hero__en">Learn Git by watching ideas become history.</p>
+          <h1>邊打指令，邊看懂 Git。</h1>
+          <p class="hero__en">Type a command. Watch Git answer.</p>
           <p class="hero__deck">
             每輸入一個指令，工作流程、提交歷史與分支圖都會立刻回應。你是從變化裡看懂
             Git，而不是背下語法。
@@ -133,8 +133,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .front {
-  padding-top: 72px;
-  padding-bottom: 96px;
+  padding-top: 32px;
+  padding-bottom: 32px;
 }
 
 /* ---------- Hero: one dominant statement, asymmetric split ---------- */
@@ -143,7 +143,7 @@ onBeforeUnmount(() => {
   grid-template-columns: minmax(0, 8fr) minmax(196px, 2.2fr);
   gap: 80px;
   align-items: end;
-  padding-bottom: 84px;
+  padding-bottom: 40px;
 }
 .hero__story h1 {
   margin: 0;
@@ -156,7 +156,7 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .hero__en {
-  margin: 26px 0 0;
+  margin: 16px 0 0;
   font-family: var(--display);
   font-size: 17px;
   font-style: italic;
@@ -175,7 +175,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 14px;
-  margin-top: 34px;
+  margin-top: 24px;
 }
 
 /* Borderless — held together by alignment and one hairline, not a card. */
@@ -236,11 +236,11 @@ onBeforeUnmount(() => {
 
 /* ---------- Demo: the terminal breaks the text column ---------- */
 .demo {
-  margin: 0 calc(var(--gutter) * -1) 88px;
+  margin: 0 calc(var(--gutter) * -1);
 }
 .demo__terminal {
   background: var(--terminal-bg);
-  padding: 44px clamp(24px, 5vw, 76px);
+  padding: 24px clamp(24px, 5vw, 76px);
 }
 .demo__terminal pre {
   /* Three lines are reserved up front so the answer cannot shift the page. */

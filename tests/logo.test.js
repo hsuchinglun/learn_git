@@ -21,7 +21,7 @@ test("logo stays in navigation and the homepage has no masthead", () => {
   assert.ok(nav.includes("GitDailyLogo"));
   assert.ok(nav.includes('variant="compact"'));
   assert.equal(home.includes("GitDailyLogo"), false);
-  assert.ok(home.includes("<h1>看著想法變成歷史。</h1>"));
+  assert.ok(home.includes("<h1>邊打指令，邊看懂 Git。</h1>"));
 });
 
 test("document links to a matching SVG favicon", () => {

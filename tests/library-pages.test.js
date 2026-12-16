@@ -75,7 +75,7 @@ test("footer wraps to one honest row of real links", () => {
   // No placeholder destinations — every entry must be routable.
   assert.equal(footer.includes('href="#"'), false);
   assert.ok(footer.includes("flex-wrap: wrap"));
-  assert.ok(footer.includes("border-top: 1px solid var(--ink)"));
+  assert.ok(footer.includes("border-top: 1px solid var(--border)"));
 });
 
 test("nav and footer name each destination identically", () => {
