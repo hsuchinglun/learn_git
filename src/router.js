@@ -5,6 +5,7 @@ import Game from "./views/Game.vue";
 import Practice from "./views/Practice.vue";
 import Favorites from "./views/Favorites.vue";
 import Mistakes from "./views/Mistakes.vue";
+import NotFound from "./views/NotFound.vue";
 import { applySeo } from "./seo.js";
 
 const routes = [
@@ -44,6 +45,12 @@ const routes = [
     name: "mistakes",
     component: Mistakes,
     meta: { title: "錯題簿" },
+  },
+  {
+    path: "/:pathMatch(.*)*",
+    name: "not-found",
+    component: NotFound,
+    meta: { title: "找不到頁面" },
   },
 ];
 

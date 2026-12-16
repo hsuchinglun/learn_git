@@ -171,7 +171,6 @@ body::before {
 .subnav__links a { font-family: var(--mono); font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
 .subnav__links a.active, .subnav__links a:hover { color: var(--primary); }
 .subnav__tools { display: flex; align-items: center; gap: var(--s2); }
-.subnav__menu-toggle { display: none; }
 
 /* ---------- Buttons ---------- */
 .btn {
@@ -199,6 +198,7 @@ body::before {
   transition: all .2s; font-size: 16px;
 }
 .icon-btn:hover { border-color: var(--primary); color: var(--primary); }
+.icon-btn.subnav__menu-toggle { display: none; }
 
 /* ---------- Cards ---------- */
 .card {
@@ -436,7 +436,7 @@ code, .mono { font-family: var(--mono); }
   .subnav__links.is-open { display: flex; }
   .subnav__links a { padding: 11px 2px; border-bottom: var(--hairline); }
   .subnav__tools { margin-left: auto; order: 2; }
-  .subnav__menu-toggle { display: grid; }
+  .icon-btn.subnav__menu-toggle { display: grid; }
   .footer__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: var(--s6) var(--s5);
